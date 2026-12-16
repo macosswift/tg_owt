@@ -773,7 +773,7 @@ int32_t AudioDeviceMac::PlayoutDeviceName(uint16_t index,
   }
 
   return GetDeviceName(kAudioDevicePropertyScopeOutput, index,
-                       std::span<char>(name, kAdmMaxDeviceNameSize));
+                       std::span<char>(name, kAdmMaxDeviceNameSize), guid);
 }
 
 int32_t AudioDeviceMac::RecordingDeviceName(uint16_t index,
@@ -792,7 +792,7 @@ int32_t AudioDeviceMac::RecordingDeviceName(uint16_t index,
   }
 
   return GetDeviceName(kAudioDevicePropertyScopeInput, index,
-                       std::span<char>(name, kAdmMaxDeviceNameSize));
+                       std::span<char>(name, kAdmMaxDeviceNameSize), guid);
 }
 
 int16_t AudioDeviceMac::RecordingDevices() {
@@ -1585,7 +1585,8 @@ int32_t AudioDeviceMac::GetNumberDevices(const AudioObjectPropertyScope scope,
 
 int32_t AudioDeviceMac::GetDeviceName(const AudioObjectPropertyScope scope,
                                       const uint16_t index,
-                                      std::span<char> name) {
+                                      std::span<char> name,
+                                      char guid[kAdmMaxGuidSize]) {
   OSStatus err = noErr;
   AudioDeviceID deviceIds[MaxNumberDevices];
 
@@ -1649,6 +1650,24 @@ int32_t AudioDeviceMac::GetDeviceName(const AudioObjectPropertyScope scope,
 
     WEBRTC_CA_RETURN_ON_ERR(AudioObjectGetPropertyData(
         usedID, &propertyAddress, 0, NULL, &len, name.data()));
+
+    // The synthetic default entry follows system changes. Only concrete
+    // devices have a stable UID that callers can select again.
+    if (guid) {
+      const AudioObjectPropertyAddress uid_address = {
+          kAudioDevicePropertyDeviceUID, kAudioObjectPropertyScopeGlobal,
+          kAudioObjectPropertyElementMain};
+      CFStringRef uid = nullptr;
+      UInt32 size = sizeof(uid);
+      if (AudioObjectGetPropertyData(usedID, &uid_address, 0, nullptr, &size,
+                                     &uid) == noErr && uid) {
+        if (!CFStringGetCString(uid, guid, kAdmMaxGuidSize,
+                                kCFStringEncodingUTF8)) {
+          guid[0] = '\0';
+        }
+        CFRelease(uid);
+      }
+    }
   }
 
   return 0;

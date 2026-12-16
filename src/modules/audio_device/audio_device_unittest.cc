@@ -713,6 +713,35 @@ TEST_P(MAYBE_AudioDeviceTest, InitTerminate) {
   EXPECT_FALSE(audio_device()->Initialized());
 }
 
+#if defined(WEBRTC_MAC) && !defined(WEBRTC_IOS)
+TEST_P(MAYBE_AudioDeviceTest, CoreAudioDeviceUids) {
+  SKIP_TEST_IF_NOT(requirements_satisfied());
+  // Index zero follows the system default. A concrete device must be
+  // selectable by UID even when it is also the current default.
+  auto check_devices = [](int count, auto get_name) {
+    char name[kAdmMaxDeviceNameSize];
+    char uid[kAdmMaxGuidSize];
+    ASSERT_GT(count, 1);
+    ASSERT_EQ(0, get_name(0, name, uid));
+    EXPECT_EQ('\0', uid[0]);
+    bool found_uid = false;
+    for (int i = 1; i < count; ++i) {
+      ASSERT_EQ(0, get_name(i, name, uid));
+      found_uid |= uid[0] != '\0';
+    }
+    EXPECT_TRUE(found_uid);
+  };
+  check_devices(audio_device()->RecordingDevices(),
+                [this](int i, char* name, char* uid) {
+                  return audio_device()->RecordingDeviceName(i, name, uid);
+                });
+  check_devices(audio_device()->PlayoutDevices(),
+                [this](int i, char* name, char* uid) {
+                  return audio_device()->PlayoutDeviceName(i, name, uid);
+                });
+}
+#endif
+
 // Enumerate all available and active output devices.
 TEST_P(MAYBE_AudioDeviceTest, PlayoutDeviceNames) {
   SKIP_TEST_IF_NOT(requirements_satisfied());

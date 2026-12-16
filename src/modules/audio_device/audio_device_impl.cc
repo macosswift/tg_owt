@@ -653,9 +653,11 @@ int32_t AudioDeviceModuleImpl::PlayoutDeviceName(
   if (name != nullptr) {
     RTC_LOG(LS_INFO) << "output: name = " << name;
   }
+#if !defined(WEBRTC_MAC) || defined(WEBRTC_IOS)
   if (guid != nullptr) {
     RTC_LOG(LS_INFO) << "output: guid = " << guid;
   }
+#endif
   return 0;
 }
 
@@ -674,9 +676,11 @@ int32_t AudioDeviceModuleImpl::RecordingDeviceName(
   if (name != nullptr) {
     RTC_LOG(LS_INFO) << "output: name = " << name;
   }
+#if !defined(WEBRTC_MAC) || defined(WEBRTC_IOS)
   if (guid != nullptr) {
     RTC_LOG(LS_INFO) << "output: guid = " << guid;
   }
+#endif
   return 0;
 }
 
